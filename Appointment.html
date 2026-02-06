@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Book Appointment — Your Hospital</title>
+  <meta name="description" content="Book an appointment at Your Hospital — multi-step booking form with validation, availability selection, and local draft saving." />
+  <link rel="canonical" href="/appointment.html" />
+  <style>
+    /* Basic reset & variables (mobile-first) */
+    :root{
+      --bg:#f7fafc; --card:#ffffff; --primary:#0b74ff; --accent:#06b6d4; --muted:#6b7280; --radius:12px; --shadow:0 6px 20px rgba(2,6,23,0.08);
+      --success:#16a34a; --error:#dc2626;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial; margin:0; background:linear-gradient(180deg,var(--bg),#eef2f7); color:#111827; -webkit-font-smoothing:antialiased}
+    .container{max-width:980px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:1.5rem;margin:0}
+    p.lead{color:var(--muted);margin:6px 0 18px}
+
+    /* Card */
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+
+    /* Steps */
+    .steps{display:flex;gap:8px;margin-bottom:18px}
+    .step{flex:1;padding:8px 10px;border-radius:10px;background:#f3f4f6;color:var(--muted);text-align:center;font-size:0.9rem}
+    .step.active{background:linear-gradient(90deg,var(--primary),var(--accent));color:#fff;font-weight:600}
+
+    form{margin-top:12px}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+    label{display:block;font-size:0.9rem;margin-bottom:6px}
+    input[type="text"],input[type="email"],input[type="tel"],input[type="date"],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fff}
+    input:focus,select:focus,textarea:focus{outline:3px solid rgba(11,116,255,0.12);border-color:var(--primary)}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+    button{background:var(--primary);color:#fff;padding:10px 14px;border-radius:10px;border:0;cursor:pointer}
+    button.ghost{background:transparent;color:var(--primary);border:1px solid rgba(11,116,255,0.12)}
+    button[disabled]{opacity:0.6;cursor:not-allowed}
+
+    /* small UI */
+    .muted{color:var(--muted);font-size:0.9rem}
+    .inline-row{display:flex;gap:8px;align-items:center}
+    .slot{padding:8px 10px;border-radius:8px;border:1px solid #e7e7ee;background:#fff;cursor:pointer}
+    .slot.selected{background:linear-gradient(90deg,var(--primary),var(--accent));color:#fff;border:0}
+
+    /* summary */
+    .summary{background:#f8fafc;padding:12px;border-radius:10px;border:1px solid #eef2f6}
+
+    /* toast */
+    .toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;padding:12px 16px;border-radius:10px;display:none}
+    .toast.show{display:block}
+
+    /* error */
+    .error{color:var(--error);font-size:0.85rem;margin-top:6px}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:0.9rem}
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link" style="position:absolute;left:-9999px;top:auto;">Skip to content</a>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Your Hospital — Book Appointment</h1>
+        <p class="lead">Fast, secure appointment booking. Save draft and continue later.</p>
+      </div>
+      <div class="muted">Open 24/7 · Emergency: <strong>+91 98765 43210</strong></div>
+    </header>
+
+    <main id="main">
+      <section class="card" aria-labelledby="booking-title">
+        <h2 id="booking-title">Appointment Booking</h2>
+
+        <div class="steps" role="tablist" aria-label="Booking steps">
+          <div class="step" id="step-1-ind">1. Patient</div>
+          <div class="step" id="step-2-ind">2. Dept & Doctor</div>
+          <div class="step" id="step-3-ind">3. Date & Time</div>
+          <div class="step" id="step-4-ind">4. Review</div>
+        </div>
+
+        <form id="booking-form" novalidate>
+          <!-- STEP 1: Patient Info -->
+          <fieldset data-step="1" class="step-panel">
+            <legend class="muted">Patient information</legend>
+            <div class="grid">
+              <div>
+                <label for="patient-name">Full name *</label>
+                <input id="patient-name" name="name" type="text" autocomplete="name" required />
+                <div class="error" id="err-name" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="patient-email">Email *</label>
+                <input id="patient-email" name="email" type="email" autocomplete="email" required />
+                <div class="error" id="err-email" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="patient-phone">Phone *</label>
+                <input id="patient-phone" name="phone" type="tel" pattern="^[0-9+\-\s]{7,20}$" autocomplete="tel" required />
+                <div class="error" id="err-phone" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="patient-dob">Date of birth</label>
+                <input id="patient-dob" name="dob" type="date" max="9999-12-31" />
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" id="to-step-2">Next</button>
+            </div>
+          </fieldset>
+
+          <!-- STEP 2: Dept & Doctor -->
+          <fieldset data-step="2" class="step-panel" hidden>
+            <legend class="muted">Choose department and doctor</legend>
+            <div class="grid">
+              <div>
+                <label for="select-dept">Department *</label>
+                <select id="select-dept" required aria-describedby="dept-help"></select>
+                <div id="dept-help" class="muted">Choose a department to see available doctors.</div>
+                <div class="error" id="err-dept" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="select-doc">Doctor *</label>
+                <select id="select-doc" required></select>
+                <div class="error" id="err-doc" aria-live="polite"></div>
+              </div>
+            </div>
+            <div style="margin-top:10px">
+              <p class="muted">Doctor bio preview:</p>
+              <div id="doc-preview" class="summary">Select a doctor to see details.</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="ghost" id="back-to-1">Back</button>
+              <button type="button" id="to-step-3">Next</button>
+            </div>
+          </fieldset>
+
+          <!-- STEP 3: Date & Time -->
+          <fieldset data-step="3" class="step-panel" hidden>
+            <legend class="muted">Select date and time</legend>
+            <div class="grid">
+              <div>
+                <label for="select-date">Preferred date *</label>
+                <input id="select-date" type="date" required />
+                <div class="error" id="err-date" aria-live="polite"></div>
+              </div>
+              <div>
+                <label>Available time slots *</label>
+                <div id="slots" role="list" class="inline-row"></div>
+                <div class="error" id="err-slot" aria-live="polite"></div>
+              </div>
+            </div>
+            <div style="margin-top:10px">
+              <p class="muted">If no slots show, try another date or choose a different doctor.</p>
+            </div>
+            <div class="actions">
+              <button type="button" class="ghost" id="back-to-2">Back</button>
+              <button type="button" id="to-step-4">Next</button>
+            </div>
+          </fieldset>
+
+          <!-- STEP 4: Review & Confirm -->
+          <fieldset data-step="4" class="step-panel" hidden>
+            <legend class="muted">Review and confirm</legend>
+            <div class="summary" id="review-summary"></div>
+            <div style="margin-top:10px">
+              <label for="notes">Notes (optional)</label>
+              <textarea id="notes" rows="3" placeholder="Anything the doctor should know..."></textarea>
+            </div>
+            <div class="actions">
+              <button type="button" class="ghost" id="back-to-3">Back</button>
+              <button type="submit" id="confirm-booking">Confirm Booking</button>
+            </div>
+          </fieldset>
+        </form>
+
+        <div style="margin-top:14px" class="muted">
+          <strong>Drafts:</strong> Your booking draft auto-saves in browser storage. <button id="clear-draft" class="ghost" style="margin-left:8px">Clear draft</button>
+        </div>
+
+      </section>
+
+      <div class="toast" role="status" aria-live="polite" id="toast">Booking confirmed — reference <span id="toast-id"></span></div>
+
+      <footer>
+        <p>Need help? Call <strong>+91 98765 43210</strong> or email <a href="mailto:info@yourhospital.example">info@yourhospital.example</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+  // Appointment page script (module-like pattern) -------------------------------------------------
+  (function(){
+    'use strict';
+
+    // ---------- Sample data (replace with assets/data/*.json or API) ----------
+    const SERVICES = [
+      {id:'cardio', name:'Cardiology'},
+      {id:'ortho', name:'Orthopedics'},
+      {id:'ent', name:'ENT'},
+      {id:'pedia', name:'Pediatrics'}
+    ];
+
+    const DOCTORS = [
+      {id:'d1', name:'Dr. Asha Patel', specialty:'Cardiology', dept:'cardio', bio:'MD Cardiology, 12 years experience. Focus on non-invasive cardiology.', languages:['English','Hindi']},
+      {id:'d2', name:'Dr. Rohit Mehra', specialty:'Orthopedics', dept:'ortho', bio:'MS Orthopedics, joint replacement specialist.', languages:['English']},
+      {id:'d3', name:'Dr. Sima Rao', specialty:'ENT', dept:'ent', bio:'ENT surgeon with expertise in endoscopic procedures.', languages:['English','Gujarati']},
+      {id:'d4', name:'Dr. Lakshya Jain', specialty:'Pediatrics', dept:'pedia', bio:'Pediatrician, child development and immunization.', languages:['English','Hindi']}
+    ];
+
+    // ---------- DOM refs ----------
+    const steps = Array.from(document.querySelectorAll('.step'));
+    const panels = Array.from(document.querySelectorAll('.step-panel'));
+    const form = document.getElementById('booking-form');
+
+    const nameInput = document.getElementById('patient-name');
+    const emailInput = document.getElementById('patient-email');
+    const phoneInput = document.getElementById('patient-phone');
+    const dobInput = document.getElementById('patient-dob');
+
+    const selectDept = document.getElementById('select-dept');
+    const selectDoc = document.getElementById('select-doc');
+    const docPreview = document.getElementById('doc-preview');
+
+    const dateInput = document.getElementById('select-date');
+    const slotsContainer = document.getElementById('slots');
+
+    const reviewSummary = document.getElementById('review-summary');
+    const notesInput = document.getElementById('notes');
+
+    const toast = document.getElementById('toast');
+    const toastId = document.getElementById('toast-id');
+
+    // errors
+    const errName = document.getElementById('err-name');
+    const errEmail = document.getElementById('err-email');
+    const errPhone = document.getElementById('err-phone');
+    const errDept = document.getElementById('err-dept');
+    const errDoc = document.getElementById('err-doc');
+    const errDate = document.getElementById('err-date');
+    const errSlot = document.getElementById('err-slot');
+
+    // nav buttons
+    document.getElementById('to-step-2').addEventListener('click', ()=>goToStep(2));
+    document.getElementById('to-step-3').addEventListener('click', ()=>goToStep(3));
+    document.getElementById('to-step-4').addEventListener('click', ()=>goToStep(4));
+    document.getElementById('back-to-1').addEventListener('click', ()=>goToStep(1));
+    document.getElementById('back-to-2').addEventListener('click', ()=>goToStep(2));
+    document.getElementById('back-to-3').addEventListener('click', ()=>goToStep(3));
+
+    // clear draft
+    document.getElementById('clear-draft').addEventListener('click', clearDraft);
+
+    // submit
+    form.addEventListener('submit', handleSubmit);
+
+    // Initial fill
+    function init(){
+      populateDepartments();
+      populateDoctors();
+      loadDraft();
+      updateStepUI(1);
+
+      // events
+      selectDept.addEventListener('change', onDeptChange);
+      selectDoc.addEventListener('change', onDocChange);
+      dateInput.addEventListener('change', onDateChange);
+
+      // quick validation on blur
+      nameInput.addEventListener('blur', ()=>validateName(true));
+      emailInput.addEventListener('blur', ()=>validateEmail(true));
+      phoneInput.addEventListener('blur', ()=>validatePhone(true));
+
+      // save draft on input
+      form.addEventListener('input', saveDraftDebounced);
+    }
+
+    // ---------- Steps UI ----------
+    function updateStepUI(step){
+      steps.forEach((s, i)=>{
+        s.classList.toggle('active', i+1===step);
+      });
+      panels.forEach((p)=>{
+        const pstep = Number(p.dataset.step);
+        p.hidden = pstep!==step;
+      });
+    }
+
+    function goToStep(n){
+      // validate previous step(s) for forward movement
+      if(n===2){ if(!validateStep1()) return; }
+      if(n===3){ if(!validateStep1() || !validateStep2()) return; }
+      if(n===4){ if(!validateStep1() || !validateStep2() || !validateStep3()) return; buildReview(); }
+      updateStepUI(n);
+      window.scrollTo({top:document.getElementById('main').offsetTop,behavior:'smooth'});
+    }
+
+    // ---------- Validation ----------
+    function validateName(show){
+      const v = nameInput.value.trim();
+      if(!v){ if(show) errName.textContent='Name is required.'; return false }
+      errName.textContent=''; return true;
+    }
+    function validateEmail(show){
+      const v = emailInput.value.trim();
+      const ok = v.length>3 && /\S+@\S+\.\S+/.test(v);
+      if(!ok){ if(show) errEmail.textContent='Enter a valid email.'; return false }
+      errEmail.textContent=''; return true;
+    }
+    function validatePhone(show){
+      const v = phoneInput.value.trim();
+      const ok = /^[0-9+\-\s]{7,20}$/.test(v);
+      if(!ok){ if(show) errPhone.textContent='Enter a valid phone number.'; return false }
+      errPhone.textContent=''; return true;
+    }
+
+    function validateStep1(){ return validateName(true) & validateEmail(true) & validatePhone(true); }
+    function validateStep2(){
+      if(!selectDept.value){ errDept.textContent='Please choose a department.'; return false }
+      errDept.textContent='';
+      if(!selectDoc.value){ errDoc.textContent='Please select a doctor.'; return false }
+      errDoc.textContent='';
+      return true;
+    }
+    function validateStep3(){
+      if(!dateInput.value){ errDate.textContent='Choose a preferred date.'; return false }
+      errDate.textContent='';
+      const chosen = document.querySelector('.slot.selected');
+      if(!chosen){ errSlot.textContent='Please select an available time slot.'; return false }
+      errSlot.textContent='';
+      return true;
+    }
+
+    // ---------- Populate selects ----------
+    function populateDepartments(){
+      selectDept.innerHTML = '<option value="">-- Select department --</option>' + SERVICES.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+    }
+    function populateDoctors(dept){
+      const list = (dept? DOCTORS.filter(d=>d.dept===dept) : DOCTORS);
+      selectDoc.innerHTML = '<option value="">-- Select doctor --</option>' + list.map(d=>`<option value="${d.id}">${d.name} — ${d.specialty}</option>`).join('');
+    }
+
+    function onDeptChange(){
+      populateDoctors(selectDept.value);
+      docPreview.innerHTML = 'Select a doctor to view the bio.';
+      selectDoc.value = '';
+      saveDraftDebounced();
+    }
+    function onDocChange(){
+      const d = DOCTORS.find(x=>x.id===selectDoc.value);
+      if(d){
+        docPreview.innerHTML = `<strong>${escapeHtml(d.name)}</strong><div class="muted">${escapeHtml(d.specialty)}</div><p>${escapeHtml(d.bio)}</p><p class="muted">Languages: ${d.languages.join(', ')}</p>`;
+      } else docPreview.innerHTML = 'Select a doctor to view the bio.';
+      generateSlots();
+      saveDraftDebounced();
+    }
+
+    // ---------- Slots (simple demo algorithm) ----------
+    function generateSlots(){
+      slotsContainer.innerHTML = '';
+      const docId = selectDoc.value; if(!docId) return;
+      // Demo: create 6 static slots; in real app, fetch availability for chosen doc/date
+      const sample = ['09:00','10:00','11:30','14:00','15:30','17:00'];
+      sample.forEach(t=>{
+        const btn = document.createElement('button');
+        btn.type='button'; btn.className='slot'; btn.textContent=t; btn.setAttribute('role','listitem');
+        btn.addEventListener('click', ()=>{
+          document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));
+          btn.classList.add('selected');
+          saveDraftDebounced();
+        });
+        slotsContainer.appendChild(btn);
+      });
+    }
+
+    function onDateChange(){
+      // for demo, regenerate slots (real implementation would query API for availability)
+      generateSlots();
+      saveDraftDebounced();
+    }
+
+    // ---------- Review ----------
+    function buildReview(){
+      const doc = DOCTORS.find(x=>x.id===selectDoc.value) || {};
+      const service = SERVICES.find(s=>s.id===selectDept.value) || {};
+      const slot = document.querySelector('.slot.selected')?.textContent || '—';
+      const html = `
+        <p><strong>Patient:</strong> ${escapeHtml(nameInput.value)} (${escapeHtml(emailInput.value)}, ${escapeHtml(phoneInput.value)})</p>
+        <p><strong>Department:</strong> ${escapeHtml(service.name || '—')}</p>
+        <p><strong>Doctor:</strong> ${escapeHtml(doc.name || '—')} (${escapeHtml(doc.specialty||'')})</p>
+        <p><strong>Appointment:</strong> ${escapeHtml(dateInput.value)} at ${escapeHtml(slot)}</p>
+      `;
+      reviewSummary.innerHTML = html;
+    }
+
+    // ---------- Submit ----------
+    function handleSubmit(evt){
+      evt.preventDefault();
+      if(!validateStep1() || !validateStep2() || !validateStep3()) return;
+
+      const payload = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        phone: phoneInput.value.trim(),
+        dob: dobInput.value || null,
+        department: selectDept.value,
+        doctor: selectDoc.value,
+        date: dateInput.value,
+        time: document.querySelector('.slot.selected')?.textContent || null,
+        notes: notesInput.value.trim()
+      };
+
+      // For demo: create fake booking ID and show success toast
+      const bookingId = 'HB-' + Date.now().toString(36).slice(-8).toUpperCase();
+      // In real app: POST to /api/appointments and handle response
+      /*
+      fetch('/api/appointments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+        .then(r=>r.json()).then(data=>{ showToast(data.reference) }).catch(err=>{ alert('Failed to book'); });
+      */
+
+      // Simulate server success
+      setTimeout(()=>{
+        clearDraft();
+        showToast(bookingId);
+        // optional: redirect to thank-you page
+      },600);
+    }
+
+    function showToast(id){
+      toastId.textContent = id;
+      toast.classList.add('show');
+      setTimeout(()=>{ toast.classList.remove('show'); },6000);
+    }
+
+    // ---------- Draft (localStorage) ----------
+    const DRAFT_KEY = 'yh_booking_draft_v1';
+    let saveTimer = null;
+    function saveDraftDebounced(){
+      if(saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft,400);
+    }
+    function saveDraft(){
+      const draft = {
+        name: nameInput.value,
+        email: emailInput.value,
+        phone: phoneInput.value,
+        dob: dobInput.value,
+        dept: selectDept.value,
+        doc: selectDoc.value,
+        date: dateInput.value,
+        slot: document.querySelector('.slot.selected')?.textContent || null,
+        notes: notesInput.value
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      // console.log('saved draft')
+    }
+    function loadDraft(){
+      try{
+        const raw = localStorage.getItem(DRAFT_KEY); if(!raw) return;
+        const d = JSON.parse(raw);
+        if(d.name) nameInput.value = d.name;
+        if(d.email) emailInput.value = d.email;
+        if(d.phone) phoneInput.value = d.phone;
+        if(d.dob) dobInput.value = d.dob;
+        if(d.dept) selectDept.value = d.dept;
+        populateDoctors(selectDept.value);
+        if(d.doc) selectDoc.value = d.doc;
+        onDocChange(); // builds preview and slots
+        if(d.date) dateInput.value = d.date;
+        if(d.slot){
+          // select slot after slight delay (slots are generated)
+          setTimeout(()=>{
+            const btn = Array.from(document.querySelectorAll('.slot')).find(s=>s.textContent===d.slot);
+            if(btn) btn.classList.add('selected');
+          },200);
+        }
+        if(d.notes) notesInput.value = d.notes;
+      }catch(e){console.error(e)}
+    }
+    function clearDraft(){ localStorage.removeItem(DRAFT_KEY); }
+
+    // ---------- Utilities ----------
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]); }
+
+    // init
+    init();
+  })();
+  </script>
+</body>
+</html>

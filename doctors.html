@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Doctors - NovaCare</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <header id="app-header"></header>
+
+    <main class="container">
+        <div class="section-title" style="margin-top: 3rem;">
+            <h2>Meet Our Specialists</h2>
+            <p>Expert physicians ready to serve you.</p>
+        </div>
+
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2rem;">
+            <input type="text" id="doc-search" class="form-control" style="max-width: 300px;" placeholder="Search doctors by name...">
+            <select id="doc-filter" class="form-control" style="max-width: 200px;">
+                <option value="all">All Departments</option>
+                </select>
+        </div>
+
+        <div id="doctor-grid" class="grid grid-4">
+            <p class="text-center">Loading doctors...</p>
+        </div>
+    </main>
+
+    <div id="doctor-modal" class="modal" role="dialog" aria-hidden="true">
+        <div class="modal-content">
+            <button class="close-modal" aria-label="Close modal">&times;</button>
+            <div id="modal-body">
+                </div>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+    <script src="assets/js/main.js" defer></script>
+</body>
+</html>
